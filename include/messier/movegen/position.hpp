@@ -1176,8 +1176,6 @@ bool Position::see(Move m, int threshold) {
 		if (!(current_attackers = att & (to_play == WHITE ? all_pieces<WHITE>() : all_pieces<BLACK>())))
 			break;
 
-		res ^= 1;
-
 		// If there are enemy pieces that are pinning some of our pieces, as long as they are on their original square, our pinned must be removed from the attackers.
 		if (pinners(to_play) & occ) {
 			// Although we are aware of the fact that the vanishing of a pinner due to the SEE cycle might lead to an effetive change 
@@ -1187,6 +1185,8 @@ bool Position::see(Move m, int threshold) {
 			if (!current_attackers) 
 				break;
 		}
+
+		res ^= 1;
 
 		if ((bb = current_attackers & piece_bb[make_piece(to_play, PAWN)])) {
 			if ((value = piece_value[PAWN] - value) < res) break;
@@ -1261,7 +1261,8 @@ bool Position::is_legal(const Move& m)
 	Square our_king  = bsf(bitboard_of(Us, KING));
 	Bitboard from_bb = bitboard_at(m.from());
 	Bitboard to_bb   = bitboard_at(m.to());
-	Bitboard all = all_pieces<WHITE>() | all_pieces<BLACK>();
+	Bitboard all     = all_pieces<WHITE>() | all_pieces<BLACK>();
+	const Color Them = ~Us;
 
 	if (type_of(at(m.from())) == KING && attackers<~Us>(m.to(), all ^ from_bb)) {
 		return false;
@@ -1269,7 +1270,7 @@ bool Position::is_legal(const Move& m)
 	else if (pinned(Us) & from_bb)
 	{
 		Bitboard occ = all ^ from_bb | to_bb;
-		if (attackers<~Us>(our_king, occ) & ~to_bb)
+		if (attackers<Them>(our_king, occ) & ~to_bb)
 			return false;
 	}
 	else if (m.is_enpassant()) {
@@ -1281,7 +1282,7 @@ bool Position::is_legal(const Move& m)
 
 		Bitboard occ = all ^ (removed | added);
 
-		if (attackers<~Us>(our_king, occ))
+		if (attackers<Them>(our_king, occ) & ~removed)
 			return false;
 	}
 	

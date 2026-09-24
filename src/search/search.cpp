@@ -125,6 +125,25 @@ namespace Search {
             || (m_cfg.timeset && (m_info.nodes % time_check_nodes == 0) && (time_ms() >= m_cfg.search_end_time))
             || (m_cfg.nodeset && (m_info.nodes >= m_cfg.nodeslimit));
     }
+
+    bool Worker::is_repetition(const Position& pos)
+    {
+        uint64_t hash = pos.get_hash();
+        int root_limit = std::max(0, pos.ply() - (int)pos.halfmove);
+
+        for (int i = pos.ply() - 2; i >= root_limit; i -= 2) {
+            /*  
+                Check for two fold repetition inside the search tree: if we find, in our linear board history, the current position, then we have 
+                proof that there exists a path (a sequence of moves) that connects this position to itself. If we were to rexplore this position, 
+                we would explore the circular path, which would lead us to this position again, triggering a three-fold repetition. We then assign 
+                the value 0 to this position (it's a draw)
+            */
+            if (hash == pos.history[i].hash)
+                return true;
+        }
+
+        return false;
+    }
    
 
 
@@ -135,6 +154,9 @@ namespace Search {
             return 0;
         
         uint64_t hash = pos.get_hash();
+
+        if (is_repetition(pos))
+            return 0;
 
         auto [tt_hit, tte] = m_tt.probe(hash);
         int tt_eval        = tt_hit ? tte->eval : NO_SCORE;
@@ -169,7 +191,7 @@ namespace Search {
         Transposition node(FLAG_ALPHA, hash, 0, NO_SCORE, NO_SCORE, Move::none(), m_info.generation);
 
         if (!ss->in_check) {
-            ss->static_eval = node.eval = node.score = best_score = (tt_eval != NO_SCORE) ?  tt_eval : corrected_eval<C>(pos); 
+            ss->static_eval = node.eval = node.score = best_score = (tt_eval != NO_SCORE) ? tt_eval : corrected_eval<C>(pos); 
 
             if (best_score > Aalpha) {
                 Aalpha = best_score;
@@ -188,7 +210,6 @@ namespace Search {
         
         if (ss->ply >= MAX_PLY - 1) 
             return best_score != -INFTY ? best_score : corrected_eval<C>(pos);
-
 
         MovePicker<C> picker(pos, m_ctx, ss, ss->ply, -1, ss->in_check, tt_move);
         while ((m = picker.next()) != Move::none()) {
@@ -245,11 +266,13 @@ namespace Search {
         }
 
         if (ss->in_check && move_count == 0) {
-            // If we are in check and there are no more moves available (i.e. best_score is still -INFTY), then we are in a checkmate
-            best_score = ss->in_check ? -MATE_SCORE + ss->ply : 0;
-            node.score = ss->in_check ? -MATE_SCORE : 0;
+            best_score = -MATE_SCORE + ss->ply;
+            node.score = -MATE_SCORE;
             node.flags = FLAG_EXACT;
         }
+
+        if (pos.halfmove >= 100) 
+            return (ss->in_check && move_count == 0) ? best_score : 0;
 
         m_tt.push(hash, node);
         return best_score;
@@ -283,25 +306,8 @@ namespace Search {
         if (exit_search()) 
             return 0;
 
-        if (ply != 0) {
-            int limit = pos.ply() - pos.halfmove;
-            if (limit < 0) limit = 0;
-            int counter = 0;
-
-            for (int i = pos.ply() - 2; i >= limit; i -= 2) {
-                /*
-                    If we find, in our linear board history, the current position, then we have proof that there exists a path (a sequence of moves)
-                    that connects this position to itself. If we were to rexplore this position, we would explore the circular path, which would lead
-                    us to this position again, triggering a three-fold repetition. We then assign the value 0 to this position (it's a draw)
-                */
-
-                if (hash == pos.history[i].hash && ++counter == 2) {
-                    return 0;
-                }
-            }
-
-            if (pos.halfmove >= 100) return 0;
-        }
+        if (ply != 0 && is_repetition(pos))
+            return 0;
 
         auto [tt_hit, tte] = m_tt.probe(hash);
         int tt_eval        = tt_hit ? tte->eval : NO_SCORE;
@@ -338,8 +344,8 @@ namespace Search {
                 && depth <= razoring_depth
                 && ss->static_eval + margin < Aalpha)
             {
-                (ss + 1)->qply = ply;
-                int qscore = quiescence<C, false>(pos, ss + 1, Aalpha - 1, Aalpha);
+                ss->qply = ply;
+                int qscore = quiescence<C, false>(pos, ss, Aalpha - 1, Aalpha);
                 if (qscore <= Aalpha) return qscore;
             }
 
@@ -519,9 +525,10 @@ namespace Search {
                                 m_ctx.killer.moves[ply][0] = m;
                             }
 
+                            m_ctx.quiet.update_history<C>(m, bonus);
+
                             if (ss->ply > 0 && !ss->null_move)
                                 m_ctx.cont_one.update_history((ss - 1)->moved, (ss - 1)->move.to(), type_of(hunter), to, bonus);
-                            m_ctx.quiet.update_history<C>(m, bonus);
 
                             for (int i = 0; i < quiets_count - 1; ++i) {
                                 m_ctx.quiet.update_history<C>(quiets_searched[i], -bonus);
@@ -531,8 +538,8 @@ namespace Search {
                         }
                         else if (is_capture) {
                             PieceType captured = m.is_enpassant() ? PAWN : type_of(pos.at(to));
-
                             m_ctx.capture.update_history(hunter, captured, to, bonus);
+
                             for (int i = 0; i < captures_count - 1; ++i) {
                                 from     = captures_searched[i].from();
                                 to       = captures_searched[i].to();
@@ -558,6 +565,9 @@ namespace Search {
             node.score = ss->in_check ? -MATE_SCORE : 0;
             node.flags = FLAG_EXACT;
         }
+
+        if (pos.halfmove >= 100) 
+            return (ss->in_check && move_count == 0) ? best_score : 0;
 
         m_tt.push(hash, node);
 
@@ -684,7 +694,7 @@ namespace Search {
             LOG_INFO("searchtime {}ms", (end_time - start_time));
 
             std::cout << "bestmove ";
-            std::cout << best_move;
+            std::cout << (best_move == Move::none() ? m_ss->move : best_move);
             std::cout << std::endl;
         }
     }

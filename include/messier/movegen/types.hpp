@@ -127,7 +127,7 @@ extern const Bitboard kf;
 
 inline Square bsf(Bitboard b) { return static_cast<Square>(std::__countr_zero(b)); }
 inline Bitboard lsb(Bitboard b) { return b & -b; }
-inline int pop_count(Bitboard x) { return std::__popcount(x); }
+inline int pop_count(Bitboard x) { return std::popcount(x); }
 inline int sparse_pop_count(Bitboard x) { return pop_count(x); }
 inline Square pop_lsb(Bitboard* b) { Square sq = bsf(*b); *b &= *b - 1; return sq; }
 

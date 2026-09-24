@@ -90,6 +90,7 @@ namespace Search {
 
             void iterative_deepening(bool silent);
             bool exit_search();
+            bool is_repetition(const Position& pos);
 
             template <Color C, bool PVnode> int quiescence(Position& pos, SearchStack *ss, int Aalpha, int Bbeta);
             template <Color C, bool PVnode> int search(Position& pos, SearchStack *ss, int Aalpha, int Bbeta, int depth);
