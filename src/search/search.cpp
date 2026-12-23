@@ -165,6 +165,12 @@ namespace Search {
         if (is_repetition(pos))
             return 0;
 
+        if (pos.halfmove >= 100) {
+            if (pos.in_check<C>() && MoveList<GenType::EVASIONS, C>(pos).size() == 0)
+                return -MATE_SCORE + ss->ply;
+            return 0;
+        }
+
         auto [tt_hit, tte] = m_tt.probe(hash);
         int tt_eval        = tt_hit ? tte->eval : NO_SCORE;
         int tt_score       = tt_hit ? tte->score : NO_SCORE;
@@ -278,9 +284,6 @@ namespace Search {
             node.flags = FLAG_EXACT;
         }
 
-        if (pos.halfmove >= 100) 
-            return (ss->in_check && move_count == 0) ? best_score : 0;
-
         m_tt.push(hash, node);
         return best_score;
     }
@@ -312,8 +315,14 @@ namespace Search {
         if (exit_search()) 
             return 0;
 
-        if (ply != 0 && is_repetition(pos))
-            return 0;
+        if (ply != 0) {
+            if (is_repetition(pos)) return 0;
+
+            if (pos.halfmove >= 100) {
+                if (ss->in_check && MoveList<GenType::EVASIONS, C>(pos).size() == 0) return -MATE_SCORE + ply;
+                return 0;
+            }
+        }
 
         auto [tt_hit, tte] = m_tt.probe(hash);
         int tt_eval        = tt_hit ? tte->eval : NO_SCORE;
@@ -574,9 +583,6 @@ namespace Search {
             node.score = ss->in_check ? -MATE_SCORE : 0;
             node.flags = FLAG_EXACT;
         }
-
-        if (pos.halfmove >= 100) 
-            return (ss->in_check && move_count == 0) ? best_score : 0;
 
         m_tt.push(hash, node);
 
