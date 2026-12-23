@@ -335,7 +335,8 @@ namespace Search {
         else if (tt_hit && tt_score <= -MATE_SCORE + MAX_PLY)
             tt_score += ss->ply;
 
-        if (tt_hit 
+        if (!PVnode 
+            && tt_hit 
             && tt_depth >= depth 
             && ply != 0)
         {
