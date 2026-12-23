@@ -351,7 +351,7 @@ namespace Search {
                 && ss->static_eval + margin < Aalpha)
             {
                 ss->qply = ply;
-                int qscore = quiescence<C, false>(pos, ss, Aalpha - 1, Aalpha);
+                int qscore = quiescence<C, false>(pos, ss, Aalpha, Aalpha + 1);
                 if (exit_search()) return 0;
                 if (qscore <= Aalpha) return qscore;
             }
