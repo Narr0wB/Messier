@@ -42,6 +42,7 @@ namespace Search {
     struct SearchStack {
         int  ply;
         int  qply;
+        int  plies_from_null;
         int  static_eval;
         Move move;
         PieceType moved;
@@ -90,7 +91,7 @@ namespace Search {
 
             void iterative_deepening(bool silent);
             bool exit_search();
-            bool is_repetition(const Position& pos);
+            bool is_repetition(const Position& pos, const SearchStack* ss);
 
             template <Color C, bool PVnode> int quiescence(Position& pos, SearchStack *ss, int Aalpha, int Bbeta);
             template <Color C, bool PVnode> int search(Position& pos, SearchStack *ss, int Aalpha, int Bbeta, int depth);

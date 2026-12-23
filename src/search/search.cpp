@@ -133,10 +133,11 @@ namespace Search {
         return false;
     }
 
-    bool Worker::is_repetition(const Position& pos)
+    bool Worker::is_repetition(const Position& pos, const SearchStack* ss)
     {
         uint64_t hash = pos.get_hash();
-        int root_limit = std::max(0, pos.ply() - (int)pos.halfmove);
+        int dist = std::min((int)pos.halfmove, ss->plies_from_null);
+        int root_limit = std::max(0, pos.ply() - dist);
 
         for (int i = pos.ply() - 2; i >= root_limit; i -= 2) {
             /*  
@@ -161,7 +162,7 @@ namespace Search {
         
         uint64_t hash = pos.get_hash();
 
-        if (is_repetition(pos))
+        if (is_repetition(pos, ss))
             return 0;
 
         if (pos.halfmove >= 100) {
@@ -249,6 +250,7 @@ namespace Search {
             pos.play<C>(m);
 
             (ss + 1)->qply = ss->qply;
+            (ss + 1)->plies_from_null = ss->plies_from_null + 1;
             score = -quiescence<~C, PVnode>(pos, ss + 1, -Bbeta, -Aalpha);
 
             pos.undo<C>(m);
@@ -315,7 +317,7 @@ namespace Search {
             return 0;
 
         if (ply != 0) {
-            if (is_repetition(pos)) return 0;
+            if (is_repetition(pos, ss)) return 0;
 
             if (pos.halfmove >= 100) {
                 if (ss->in_check && MoveList<GenType::EVASIONS, C>(pos).size() == 0) return -MATE_SCORE + ply;
@@ -383,6 +385,7 @@ namespace Search {
                 int NMPReduction = 5 + depth / 5 + std::min(2, (ss->static_eval - Bbeta) / 191);
 
                 (ss + 1)->null_move = true;
+                (ss + 1)->plies_from_null = 0;
                 pos.play_null_move();
 
                 int v = -search<~C, false>(pos, ss + 1, -Bbeta, -Bbeta + 1, depth - NMPReduction);
@@ -479,6 +482,7 @@ namespace Search {
             ss->moved = type_of(pos.at(m.from()));
 
             pos.play<C>(m);
+            (ss + 1)->plies_from_null = ss->plies_from_null + 1;
 
             // PVS
             if (searched_count < 2) {
@@ -616,15 +620,16 @@ namespace Search {
 
             // Wipe search stack
             for (int i = 0; i < 2 * MAX_PLY; ++i) {
-                (m_ss + i)->ply         = i;
-                (m_ss + i)->qply        = 0;
-                (m_ss + i)->static_eval = 0;
-                (m_ss + i)->move        = Move::none();
-                (m_ss + i)->moved       = PieceType::NONE;
-                (m_ss + i)->bestmove    = Move::none();
-                (m_ss + i)->tt_hit      = false;
-                (m_ss + i)->in_check    = false;
-                (m_ss + i)->null_move   = false;
+                (m_ss + i)->ply             = i;
+                (m_ss + i)->qply            = 0;
+                (m_ss + i)->plies_from_null = HISTORY_LEN;
+                (m_ss + i)->static_eval     = 0;
+                (m_ss + i)->move            = Move::none();
+                (m_ss + i)->moved           = PieceType::NONE;
+                (m_ss + i)->bestmove        = Move::none();
+                (m_ss + i)->tt_hit          = false;
+                (m_ss + i)->in_check        = false;
+                (m_ss + i)->null_move       = false;
             }
 
             auto start_current_search = time_ms();
@@ -645,17 +650,13 @@ namespace Search {
 
                 if (score <= alpha) {
                     alpha = std::max<int64_t>(-INFTY, alpha - aw_margin);
-                    if (m_info.aw_iterations == 3)
+                    if (m_info.aw_iterations >= 3)
                         alpha = -INFTY;
-                    // alpha = -INFTY;
-                    // beta  = INFTY;
                 }
                 else if (score >= beta) {
                     beta = std::min<int64_t>(INFTY, beta + aw_margin);
                     if (m_info.aw_iterations == 3)
                         beta = INFTY;
-                    // alpha = -INFTY;
-                    // beta  = INFTY;
                 }
                 else {
                     break; 
