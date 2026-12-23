@@ -40,8 +40,6 @@ struct KingSafety {
     int safe_checks   = 0;
 };
 
-int evaluate(const Position& position);
-
 template <Color Defender>
 inline void evaluate_shelter(KingSafety& safety, const EvalInfo& info, const Position& pos)
 {
@@ -173,6 +171,8 @@ int evaluate_king(const EvalInfo& info, const Position& pos)
     return std::clamp(structural + tactical, 0, max_king_penalty);
 }
 
+
+int evaluate(const Position& position);
 
 template <Color Us>
 int corrected_eval(const Position& position) { return evaluate(position) * (Us == WHITE ? 1 : -1); };

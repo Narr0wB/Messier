@@ -121,9 +121,16 @@ namespace Search {
 
     bool Worker::exit_search()
     {
-        return (m_stop) 
-            || (m_cfg.timeset && (m_info.nodes % time_check_nodes == 0) && (time_ms() >= m_cfg.search_end_time))
-            || (m_cfg.nodeset && (m_info.nodes >= m_cfg.nodeslimit));
+        if (m_stop.load(std::memory_order_relaxed))
+            return true;
+
+        
+        if ((m_cfg.timeset && (m_info.nodes % time_check_nodes == 0) && (time_ms() >= m_cfg.search_end_time)) || (m_cfg.nodeset && (m_info.nodes >= m_cfg.nodeslimit))) {
+            m_stop.store(true, std::memory_order_relaxed);
+            return true;
+        }
+
+        return false;
     }
 
     bool Worker::is_repetition(const Position& pos)
@@ -302,7 +309,6 @@ namespace Search {
         assert(0 < depth && depth < MAX_DEPTH + 1);
         assert(PVnode || (Aalpha == Bbeta - 1));
 
-        // If out of time or hit any other constraints then exit the search
         if (exit_search()) 
             return 0;
 
@@ -346,6 +352,7 @@ namespace Search {
             {
                 ss->qply = ply;
                 int qscore = quiescence<C, false>(pos, ss, Aalpha - 1, Aalpha);
+                if (exit_search()) return 0;
                 if (qscore <= Aalpha) return qscore;
             }
 
@@ -373,6 +380,8 @@ namespace Search {
 
                 pos.undo_null_move();
                 (ss + 1)->null_move = false;
+
+                if (exit_search()) return 0;
 
                 if (v >= Bbeta)
                     return v >= MATE_SCORE - MAX_PLY ? Bbeta : v;
@@ -475,26 +484,26 @@ namespace Search {
                 {
                     score = -search<~C, false>(pos, ss + 1, -Aalpha - 1, -Aalpha, reduced_depth);
 
-                    if (score > Aalpha) 
+                    if (!exit_search() && score > Aalpha) 
                         score = -search<~C, false>(pos, ss + 1, -Aalpha - 1, -Aalpha, new_depth);
                 }
                 else {
                     score = -search<~C, false>(pos, ss + 1, -Aalpha - 1, -Aalpha, new_depth);
                 }
 
-                if (Aalpha < score && score < Bbeta)
+                if (!exit_search() && Aalpha < score && score < Bbeta)
                     score = -search<~C, true>(pos, ss + 1, -Bbeta, -Aalpha, new_depth);
             }
 
             pos.undo<C>(m);
 
+            if (exit_search()) 
+                return 0;
+
             if (is_quiet)
                 quiets_searched[quiets_count++] = m;
             else if (is_capture)
                 captures_searched[captures_count++] = m;
-
-            if (exit_search()) 
-                return 0;
 
             if (score > best_score) {
                 best_score = score;
