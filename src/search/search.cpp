@@ -151,7 +151,6 @@ namespace Search {
 
         return false;
     }
-   
 
 
     template <Color C, bool PVnode>
@@ -729,7 +728,8 @@ namespace Search {
 
             auto [tt_hit, tte] = table.probe(hash);
 
-            if (!tt_hit || tte->move == Move::none() || !pos.is_pseudo_legal(tte->move)) {
+            if (!tt_hit || tte->move == Move::none() || !pos.is_pseudo_legal(tte->move)
+                || !(C == WHITE ? pos.is_legal<WHITE>(tte->move) : pos.is_legal<BLACK>(tte->move))) {
                 // LOG_INFO("Broken PV: {}, {}, {}, {}", tt_hit, tte.move, pos.is_pseudo_legal(tte.move), pos.turn());
                 break;
             }

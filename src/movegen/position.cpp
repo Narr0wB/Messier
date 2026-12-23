@@ -197,78 +197,110 @@ bool Position::is_pseudo_legal(const Move& m)
 	if (m == Move::none())
 		return false;
 
-	Color to_play = side_to_play;
+	const Color to_play = side_to_play;
+	const Bitboard occ  = all_pieces<WHITE>() | all_pieces<BLACK>();
+	const MoveFlags f   = m.flags();
+	const Square from   = m.from();
+	const Square to     = m.to();
 
-	Bitboard us  = to_play == WHITE ? all_pieces<WHITE>() : all_pieces<BLACK>();
-	Bitboard occ = all_pieces<WHITE>() | all_pieces<BLACK>();
-	MoveFlags f  = m.flags();
-	Square from  = m.from();
-	Square to    = m.to();
-	Piece  p1    = at(from);
-	Piece  p2    = at(to);
+	if (from == to)
+		return false;
+
+	const Piece p1 = at(from);
+	const Piece p2 = at(to);
 
 	if (p1 == NO_PIECE || color_of(p1) != to_play) 
 		return false;
-	if (m.is_capture() && f != MoveFlags::EN_PASSANT && (p2 == NO_PIECE || bitboard_at(to) & us)) 
-		return false;
-	if (m.is_quiet()   && (p2 != NO_PIECE)) 
-		return false;
+
+	if (f == MoveFlags::EN_PASSANT) {
+		if (p2 != NO_PIECE)
+			return false;
+	}
+	else if (m.is_capture()) {
+		if (p2 == NO_PIECE || color_of(p2) == to_play || type_of(p2) == KING)
+			return false;
+	}
+	else {
+		if (p2 != NO_PIECE)
+			return false;
+	}
 
 	switch (type_of(p1)) {
 		case PAWN: {
-			Direction up = to_play == WHITE ? relative_dir<WHITE>(NORTH) : relative_dir<BLACK>(NORTH);
+			const Direction up   = to_play == WHITE ? NORTH : SOUTH;
+			const Rank promo_rk  = to_play == WHITE ? Rank::RANK8 : Rank::RANK1;
+			const Rank start_rk  = to_play == WHITE ? Rank::RANK2 : Rank::RANK7;
+			const Bitboard p_atk = to_play == WHITE ? pawn_attacks<WHITE>(from) : pawn_attacks<BLACK>(from);
 
-			if (f == MoveFlags::QUIET && to != from + up) 
-                return false;
-			if (f == MoveFlags::DOUBLE_PUSH && (to != from + up + up || rank_of(from) != (to_play == WHITE ? Rank::RANK2 : Rank::RANK7) || at(from + up) != NO_PIECE)) 
-                return false;
-			if (f == MoveFlags::EN_PASSANT && to != history[game_ply].epsq) 
-                return false;
-			if (m.is_capture() && !((to_play == WHITE ? pawn_attacks<WHITE>(from) : pawn_attacks<BLACK>(from)) & bitboard_at(to))) 
-                return false;
-            if (m.is_promotion() && (rank_of(to) != Rank::RANK8 && rank_of(to) != Rank::RANK1))
-				return false;
-
-			break;
+			switch (f) {
+				case MoveFlags::QUIET:
+					return rank_of(to) != promo_rk && to == from + up;
+				case MoveFlags::DOUBLE_PUSH:
+					return rank_of(from) == start_rk && to == from + up + up && at(from + up) == NO_PIECE;
+				case MoveFlags::CAPTURE:
+					return rank_of(to) != promo_rk && (p_atk & bitboard_at(to));
+				case MoveFlags::EN_PASSANT:
+					return history[game_ply].epsq != NO_SQUARE
+						&& to == history[game_ply].epsq
+						&& (p_atk & bitboard_at(to))
+						&& at(to - up) == make_piece(~to_play, PAWN);
+				case MoveFlags::PR_KNIGHT:
+				case MoveFlags::PR_BISHOP:
+				case MoveFlags::PR_ROOK:
+				case MoveFlags::PR_QUEEN:
+					return rank_of(to) == promo_rk && to == from + up;
+				case MoveFlags::PC_KNIGHT:
+				case MoveFlags::PC_BISHOP:
+				case MoveFlags::PC_ROOK:
+				case MoveFlags::PC_QUEEN:
+					return rank_of(to) == promo_rk && (p_atk & bitboard_at(to));
+				default:
+					return false;
+			}
 		}
 		case KNIGHT: {
+			if (f != MoveFlags::QUIET && f != MoveFlags::CAPTURE) return false;
 			return attacks<KNIGHT>(from, occ) & bitboard_at(to);
 		}
-		case BISHOP:  {
+		case BISHOP: {
+			if (f != MoveFlags::QUIET && f != MoveFlags::CAPTURE) return false;
 			return attacks<BISHOP>(from, occ) & bitboard_at(to);
 		}
 		case ROOK: {
+			if (f != MoveFlags::QUIET && f != MoveFlags::CAPTURE) return false;
 			return attacks<ROOK>(from, occ) & bitboard_at(to);
 		}
 		case QUEEN: {
+			if (f != MoveFlags::QUIET && f != MoveFlags::CAPTURE) return false;
 			return attacks<QUEEN>(from, occ) & bitboard_at(to);
 		}
 		case KING: {
 			if (f == MoveFlags::OO) {
-				bool valid = (history[game_ply].castling & (to_play == WHITE ? 1 << 3 : 1 << 1)) && 
-					   !(to_play == WHITE ? in_check<WHITE>() : in_check<BLACK>()) && 
-					   !(occ & (to_play == WHITE ? oo_blockers_mask<WHITE>() : oo_blockers_mask<BLACK>()));
+				const bool valid = (history[game_ply].castling & (to_play == WHITE ? (1 << 3) : (1 << 1)))
+					&& !(to_play == WHITE ? in_check<WHITE>() : in_check<BLACK>())
+					&& !(occ & (to_play == WHITE ? oo_blockers_mask<WHITE>() : oo_blockers_mask<BLACK>()));
 
-				Square correct_from = to_play == WHITE ? Square::e1 : Square::e8;
-				Square correct_to   = to_play == WHITE ? Square::g1 : Square::g8;
+				const Square correct_from = to_play == WHITE ? Square::e1 : Square::e8;
+				const Square correct_to   = to_play == WHITE ? Square::g1 : Square::g8;
 
-                return valid && (from == correct_from) && (to == correct_to);
+				return valid && (from == correct_from) && (to == correct_to);
 			}
 
 			if (f == MoveFlags::OOO) {
-				bool valid = (history[game_ply].castling & (to_play == WHITE ? 1 << 2 : 1 << 0)) && 
-					   !(to_play == WHITE ? in_check<WHITE>() : in_check<BLACK>()) &&
-					   !(occ & (to_play == WHITE ? ooo_blockers_mask<WHITE>() : ooo_blockers_mask<BLACK>()));
+				const bool valid = (history[game_ply].castling & (to_play == WHITE ? (1 << 2) : (1 << 0)))
+					&& !(to_play == WHITE ? in_check<WHITE>() : in_check<BLACK>())
+					&& !(occ & (to_play == WHITE ? ooo_blockers_mask<WHITE>() : ooo_blockers_mask<BLACK>()));
 
-				Square correct_from = to_play == WHITE ? Square::e1 : Square::e8;
-				Square correct_to   = to_play == WHITE ? Square::c1 : Square::c8;
+				const Square correct_from = to_play == WHITE ? Square::e1 : Square::e8;
+				const Square correct_to   = to_play == WHITE ? Square::c1 : Square::c8;
 
-                return valid && (from == correct_from) && (to == correct_to);
+				return valid && (from == correct_from) && (to == correct_to);
 			}
 
+			if (f != MoveFlags::QUIET && f != MoveFlags::CAPTURE) return false;
 			return attacks<KING>(from, occ) & bitboard_at(to);
 		}
+		default:
+			return false;
 	}
-
-	return true;
 }

@@ -1254,39 +1254,48 @@ inline int Position::npm(Color C) const {
 	return 0;
 }
 
-// TODO: Check for castling legality
 template <Color Us>
 bool Position::is_legal(const Move& m)
 {
-	Square our_king  = bsf(bitboard_of(Us, KING));
-	Bitboard from_bb = bitboard_at(m.from());
-	Bitboard to_bb   = bitboard_at(m.to());
-	Bitboard all     = all_pieces<WHITE>() | all_pieces<BLACK>();
-	const Color Them = ~Us;
+	const Square our_king  = bsf(bitboard_of(Us, KING));
+	const Square from      = m.from();
+	const Square to        = m.to();
+	const Bitboard from_bb = bitboard_at(from);
+	const Bitboard to_bb   = bitboard_at(to);
+	const Bitboard all     = all_pieces<WHITE>() | all_pieces<BLACK>();
+	constexpr Color Them   = ~Us;
 
-	if (type_of(at(m.from())) == KING && attackers<~Us>(m.to(), all ^ from_bb)) {
-		return false;
+	if (m.flags() == MoveFlags::OO) {
+		const Square mid = Us == WHITE ? f1 : f8;
+		return !attackers<Them>(our_king, all)
+			&& !attackers<Them>(mid, all)
+			&& !attackers<Them>(to, all);
 	}
-	else if (pinned(Us) & from_bb)
-	{
-		Bitboard occ = all ^ from_bb | to_bb;
-		if (attackers<Them>(our_king, occ) & ~to_bb)
+
+	if (m.flags() == MoveFlags::OOO) {
+		const Square mid = Us == WHITE ? d1 : d8;
+		return !attackers<Them>(our_king, all)
+			&& !attackers<Them>(mid, all)
+			&& !attackers<Them>(to, all);
+	}
+
+	if (type_of(at(from)) == KING) {
+		return !attackers<Them>(to, all ^ from_bb);
+	}
+
+	if (m.is_enpassant()) {
+		if (history[game_ply].epsq == NO_SQUARE)
 			return false;
+
+		const Square cap_sq   = to + relative_dir<Us>(SOUTH);
+		const Bitboard cap_bb = bitboard_at(cap_sq);
+		const Bitboard occ    = (all ^ from_bb ^ cap_bb) | to_bb;
+
+		return !(attackers<Them>(our_king, occ) & ~cap_bb);
 	}
-	else if (m.is_enpassant()) {
-		assert(history[game_ply].epsq != NO_SQUARE);
 
-		Direction up = relative_dir<~Us>(Direction::NORTH);
-		Bitboard removed = bitboard_at(m.from()) | bitboard_at(history[game_ply].epsq + up);
-		Bitboard added = bitboard_at(m.to());
-
-		Bitboard occ = all ^ (removed | added);
-
-		if (attackers<Them>(our_king, occ) & ~removed)
-			return false;
-	}
-	
-	return true;
+	const Bitboard occ = (all ^ from_bb) | to_bb;
+	return !(attackers<Them>(our_king, occ) & ~to_bb);
 }
 
 template <Color Us>
