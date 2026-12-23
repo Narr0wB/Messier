@@ -655,7 +655,7 @@ namespace Search {
                 }
                 else if (score >= beta) {
                     beta = std::min<int64_t>(INFTY, beta + aw_margin);
-                    if (m_info.aw_iterations == 3)
+                    if (m_info.aw_iterations >= 3)
                         beta = INFTY;
                 }
                 else {
@@ -709,8 +709,33 @@ namespace Search {
         if (!silent) {
             LOG_INFO("searchtime {}ms", (end_time - start_time));
 
+            if (best_move == Move::none())
+                best_move = m_ss->bestmove;
+
+            if (best_move == Move::none()) {
+                auto pick_first = [&](auto& list) {
+                    for (const Move& m : list) {
+                        if (m_cfg.searchmove == Move::none() || m == m_cfg.searchmove)
+                            return m;
+                    }
+                    return Move::none();
+                };
+
+                if (to_play == WHITE) {
+                    MoveList<GenType::LEGAL, WHITE> list(m_root);
+                    best_move = pick_first(list);
+                }
+                else {
+                    MoveList<GenType::LEGAL, BLACK> list(m_root);
+                    best_move = pick_first(list);
+                }
+            }
+
             std::cout << "bestmove ";
-            std::cout << (best_move == Move::none() ? m_ss->move : best_move);
+            if (best_move == Move::none())
+                std::cout << "0000";
+            else
+                std::cout << best_move;
             std::cout << std::endl;
         }
     }
