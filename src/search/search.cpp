@@ -371,6 +371,7 @@ namespace Search {
             margin = rfp_base_margin * depth;
             if (!PVnode
                 && depth <= rfp_depth
+                && std::abs(Bbeta) < MATE_SCORE - MAX_PLY
                 && ss->static_eval - margin >= Bbeta)
                 return (ss->static_eval + Bbeta)/2;
 
@@ -412,9 +413,10 @@ namespace Search {
             && depth <= fp_depth 
             && ss->static_eval + margin <= Aalpha;
 
-        const bool improving = ss->ply >= 2 
-            && !ss->in_check 
-            && ss->static_eval > (ss - 2)->static_eval;
+        const bool improving = !ss->in_check && (
+            (ss->ply >= 2 && (ss - 2)->static_eval != NO_SCORE && ss->static_eval > (ss - 2)->static_eval)
+            || (ss->ply >= 4 && (ss - 2)->static_eval == NO_SCORE && (ss - 4)->static_eval != NO_SCORE && ss->static_eval > (ss - 4)->static_eval)
+        );
 
         Transposition node(FLAG_ALPHA, hash, (int8_t)depth, NO_SCORE, ss->static_eval, tt_move, m_info.generation);
 
