@@ -130,8 +130,13 @@ void Position::set(const std::string& fen, Position& p) {
 	for (int i = 0; i < NSQUARES; ++i) {
 		if (std::string(SQSTR[i]) == tokens[3]) {
 			Square epsq = static_cast<Square>(i);
-			p.history[p.game_ply].epsq = epsq;
-			p.hash ^= zobrist::enps_file[file_of(epsq)];
+			Bitboard ep_attackers = p.side_to_play == WHITE
+				? (pawn_attacks<BLACK>(epsq) & p.bitboard_of(WHITE, PAWN))
+				: (pawn_attacks<WHITE>(epsq) & p.bitboard_of(BLACK, PAWN));
+			if (ep_attackers) {
+				p.history[p.game_ply].epsq = epsq;
+				p.hash ^= zobrist::enps_file[file_of(epsq)];
+			}
 			break;
 		}
 	}

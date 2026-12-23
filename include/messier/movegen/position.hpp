@@ -579,8 +579,8 @@ void Position::play(const Move m) {
 	if constexpr (C == BLACK)
 		fullmove++;
 
-	// Check if an en-passant opportunity was created the round before. If so, then check if we did indeed hash the en-passant file
-	if (history[game_ply].epsq != NO_SQUARE && (attacks_by<PAWN, C>() & bitboard_at(history[game_ply].epsq))) 
+	// Clear en-passant file from hash if an en-passant square was active
+	if (history[game_ply].epsq != NO_SQUARE)
 		hash ^= zobrist::enps_file[file_of(history[game_ply].epsq)];
 
 	hash ^= zobrist::castling_rights[history[game_ply].castling];
@@ -607,13 +607,12 @@ void Position::play(const Move m) {
 	case DOUBLE_PUSH:
 		//The to square is guaranteed to be empty here
 		move_piece_quiet(m.from(), m.to());
-			
-		//This is the square behind the pawn that was double-pushed
-		history[game_ply].epsq = m.from() + relative_dir<C>(NORTH);
 
-		// Dynamic enpassant hashing
-		if (attacks_by<PAWN, ~C>() & bitboard_at(history[game_ply].epsq))
-			hash ^= zobrist::enps_file[file_of(history[game_ply].epsq)];
+		// Only record and hash the en-passant square if an enemy pawn can actually attack it
+		if (Square ep = m.from() + relative_dir<C>(NORTH); pawn_attacks<C>(ep) & bitboard_of(~C, PAWN)) {
+			history[game_ply].epsq = ep;
+			hash ^= zobrist::enps_file[file_of(ep)];
+		}
 
 		break;
 	case OO:
@@ -767,9 +766,7 @@ inline void Position::play_null_move() {
 	history[game_ply].hash = hash;
 	hash ^= zobrist::side_to_move[BLACK];
 
-	Bitboard pawn_attacks = side_to_play == WHITE ? attacks_by<PAWN, WHITE>() : attacks_by<PAWN, BLACK>();
-
-	if (history[game_ply].epsq != NO_SQUARE && (pawn_attacks & bitboard_at(history[game_ply].epsq))) 
+	if (history[game_ply].epsq != NO_SQUARE)
 		hash ^= zobrist::enps_file[file_of(history[game_ply].epsq)];
 
 	++game_ply;
