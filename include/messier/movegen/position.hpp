@@ -92,8 +92,12 @@ struct UndoInfo {
 	constexpr UndoInfo() : entry(0), captured(NO_PIECE), epsq(NO_SQUARE), hash(0), castling(0), halfmove(0) {}
 	
 	//This preserves the entry bitboard across moves
-	UndoInfo(const UndoInfo& prev) : 
-		entry(prev.entry), captured(NO_PIECE), epsq(NO_SQUARE), hash(0), castling(prev.castling), halfmove(0) {}
+	constexpr UndoInfo next() const {
+		UndoInfo info;
+		info.entry    = entry;
+		info.castling = castling;
+		return info;
+	}
 };
 
 class Position {
@@ -588,7 +592,7 @@ void Position::play(const Move m) {
 	side_to_play = ~side_to_play;
 	++game_ply;
 
-	history[game_ply] = UndoInfo(history[game_ply - 1]);
+	history[game_ply] = history[game_ply - 1].next();
 	history[game_ply].castling &= (CASTLING_MASKS[m.from()] & CASTLING_MASKS[m.to()]);
 	history[game_ply].entry |= SQUARE_BB[m.to()] | SQUARE_BB[m.from()];
 
@@ -772,7 +776,7 @@ inline void Position::play_null_move() {
 	++game_ply;
 	side_to_play = ~side_to_play;
 
-	history[game_ply] = UndoInfo(history[game_ply - 1]);
+	history[game_ply] = history[game_ply - 1].next();
 }
 
 inline void Position::undo_null_move() {
