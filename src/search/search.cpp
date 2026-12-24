@@ -261,7 +261,6 @@ namespace Search {
             if (score > best_score) {
                 best_score = score;
                 node.score = score;
-                node.move  = m;
 
                 if (score >= MATE_SCORE - MAX_PLY)
                     node.score = score + ss->ply;
@@ -270,6 +269,7 @@ namespace Search {
 
                 if (score > Aalpha) {
                     Aalpha = best_score;
+                    node.move  = m;
 
                     if (score >= Bbeta) {
                         node.flags = FLAG_BETA;
@@ -523,7 +523,6 @@ namespace Search {
             if (score > best_score) {
                 best_score = score;
                 node.score = score;
-                node.move  = m;
                 ss->bestmove = m;
 
                 if (score >= MATE_SCORE - MAX_PLY)
@@ -534,6 +533,7 @@ namespace Search {
                 // We have found a move that is better than the current alpha
                 if (best_score > Aalpha) {
                     Aalpha = best_score;
+                    node.move  = m;
                     node.flags = FLAG_EXACT;
 
                     // Fail High Node, i.e. we have found a move that is better than what our opponent is guaranteed to take
