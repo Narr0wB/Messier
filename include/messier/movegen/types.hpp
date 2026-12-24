@@ -17,12 +17,13 @@ The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
 */
 
-#include <cstdint>
 #include <string>
 #include <ostream>
 #include <iostream>
 #include <vector>
 #include <bit>
+
+#include <messier/integers.hpp>
 
 const size_t NCOLORS = 2;
 enum Color : int {
@@ -81,7 +82,7 @@ constexpr Color color_of(Piece pc) {
 
 
 
-typedef uint64_t Bitboard;
+typedef u64 Bitboard;
 
 const size_t NSQUARES = 64;
 enum Square : int {
@@ -188,13 +189,13 @@ enum class GenType : int {
 class Move {
 private:
 	// The internal representation of the move
-	uint16_t move;
+	u16 move;
 
 public:
 	//Defaults to a null move (a1a1)
 	inline constexpr Move() : move(0) {}
 	
-	inline Move(uint16_t m) : move(m) {}
+	inline Move(u16 m) : move(m) {}
 
 	inline Move(Square from, Square to) : move((from << 6) | to) {}
 
@@ -206,8 +207,8 @@ public:
 	inline Square to()			    const { return Square(move & 0x3f); }
 	inline Square from() 			const { return Square((move >> 6) & 0x3f); }
 	inline int to_from() 			const { return move & 0xfff; }
-	inline uint16_t to_from_flags() const { return move; }
-	inline uint16_t raw() 			const { return move; }
+	inline u16 to_from_flags() const { return move; }
+	inline u16 raw() 			const { return move; }
 	inline MoveFlags flags() 		const { return MoveFlags((move >> 12) & 0xf); }
 
 	inline bool is_capture()   const { return flags() & MoveFlags::CAPTURE; }

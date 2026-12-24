@@ -11,7 +11,7 @@
 namespace Engine {
 	struct UCIOptions {
 		size_t hash_table_size_mb;
-		uint8_t threads;
+		u8 threads;
 	};
 
 	class Engine {

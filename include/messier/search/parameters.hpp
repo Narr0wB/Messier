@@ -2,16 +2,33 @@
 #ifndef PARAMETERS_HPP
 #define PARAMETERS_HPP
 
+#include <messier/integers.hpp>
+
 #define MAX_DEPTH 30
 #define MAX_PLY   35 
 
 /* Histories */
-constexpr int MAX_TABLE       = (MAX_PLY + 1);
-constexpr int16_t MAX_HISTORY = ((int16_t)(1 << 13));
+constexpr int MAX_TABLE   = (MAX_PLY + 1);
+constexpr i16 MAX_HISTORY = ((i16)(1 << 13));
 
 /* Search */
 constexpr int time_check_nodes      = 2048;
 constexpr int qsearch_see_threshold = -75;
+
+/* Time management */
+constexpr int   tm_overhead_ms            = 50;
+constexpr float tm_clock_fraction         = 0.03f;
+constexpr float tm_increment_fraction     = 0.75f;
+constexpr float tm_movestogo_fraction     = 0.8f;
+constexpr float tm_hard_multiplier        = 2.5f;
+constexpr float tm_max_clock_usage        = 0.4f;
+constexpr float tm_max_movestogo_usage    = 0.5f;
+constexpr float tm_max_last_move_usage    = 0.8f;
+constexpr int   tm_stable_iterations      = 2;
+constexpr int   tm_very_stable_iterations = 4;
+constexpr float tm_unstable_scale         = 1.1f;
+constexpr float tm_stable_scale           = 0.7f;
+constexpr float tm_very_stable_scale      = 0.5f;
 
 /* Futility pruning */
 constexpr int fp_depth     = 3;

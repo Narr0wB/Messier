@@ -22,17 +22,17 @@
 #define CLUSTER_SIZE    4
 
 struct Transposition {
-    uint32_t hash;
-    int16_t score;
-    int16_t eval;
+    u32 hash;
+    i16 score;
+    i16 eval;
     Move move;
-    int8_t depth;
-    uint8_t flags : 2;
-    uint8_t generation : 6;
+    i8 depth;
+    u8 flags : 2;
+    u8 generation : 6;
 
     Transposition() = default;
 
-    Transposition(uint8_t f, uint64_t h, int8_t d, int sc, int e, Move m, uint8_t gen) : 
+    Transposition(u8 f, u64 h, i8 d, int sc, int e, Move m, u8 gen) : 
     flags(f), hash(h & HASH_MASK), depth(d), score(sc), move(m), eval(e), generation(gen) {};
 };
 
@@ -68,11 +68,11 @@ class TTable {
         inline void resize(size_t new_capacity) { m_map.resize(new_capacity); m_capacity = new_capacity; }
         inline void clear();
 
-        inline void push(uint64_t hash, const Transposition& t);
-        inline std::tuple<bool, const Transposition*> probe(uint64_t hash) const;
+        inline void push(u64 hash, const Transposition& t);
+        inline std::tuple<bool, const Transposition*> probe(u64 hash) const;
 };
 
-inline void TTable::push(uint64_t hash, const Transposition& t)
+inline void TTable::push(u64 hash, const Transposition& t)
 {
     Cluster& c = m_map[mul_hi64(hash, m_map.size())];
 
@@ -96,7 +96,7 @@ inline void TTable::push(uint64_t hash, const Transposition& t)
             return;
         }
 
-        const uint8_t entry_age = (t.generation + 64U - c[i].generation) & GENERATION_MASK;
+        const u8 entry_age = (t.generation + 64U - c[i].generation) & GENERATION_MASK;
 
         if (entry_age > age || (entry_age == age && c[i].depth < depth)) {
             candidate = i;
@@ -109,7 +109,7 @@ inline void TTable::push(uint64_t hash, const Transposition& t)
         c[candidate] = t;
 }
 
-inline std::tuple<bool, const Transposition*> TTable::probe(uint64_t hash) const
+inline std::tuple<bool, const Transposition*> TTable::probe(u64 hash) const
 {
     const Cluster& c = m_map[mul_hi64(hash, m_map.size())];
 

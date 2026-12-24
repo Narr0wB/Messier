@@ -6,22 +6,22 @@
 #include <messier/search/parameters.hpp>
 
 struct QuietHistory {
-    int16_t board[NSQUARES][NSQUARES][NCOLORS];
+    i16 board[NSQUARES][NSQUARES][NCOLORS];
 
-    template <Color C> inline void update_history(const Move& m, int16_t bonus) 
+    template <Color C> inline void update_history(const Move& m, i16 bonus) 
     {
-        int16_t clamped_bonus = std::clamp<int16_t>(bonus, -MAX_HISTORY, MAX_HISTORY);
+        i16 clamped_bonus = std::clamp<i16>(bonus, -MAX_HISTORY, MAX_HISTORY);
         board[m.from()][m.to()][C]
             += clamped_bonus - board[m.from()][m.to()][C] * std::abs(clamped_bonus) / MAX_HISTORY;
     }
 };
 
 struct CaptureHistory {
-    int16_t board[NPIECES][NPIECE_TYPES][NSQUARES];
+    i16 board[NPIECES][NPIECE_TYPES][NSQUARES];
 
-    inline void update_history(Piece hunter, PieceType captured, Square sq, int16_t bonus) 
+    inline void update_history(Piece hunter, PieceType captured, Square sq, i16 bonus) 
     {
-        int16_t clamped_bonus = std::clamp<int16_t>(bonus, -MAX_HISTORY, MAX_HISTORY);
+        i16 clamped_bonus = std::clamp<i16>(bonus, -MAX_HISTORY, MAX_HISTORY);
 
         board[hunter][captured][sq]
             += clamped_bonus - board[hunter][captured][sq] * std::abs(clamped_bonus) / MAX_HISTORY;
@@ -29,11 +29,11 @@ struct CaptureHistory {
 };
 
 struct ContinuationHistory {
-    int16_t board[NPIECE_TYPES * NSQUARES][NPIECE_TYPES * NSQUARES];
+    i16 board[NPIECE_TYPES * NSQUARES][NPIECE_TYPES * NSQUARES];
 
-    inline void update_history(PieceType prev, Square prev_sq, PieceType curr, Square curr_sq, int16_t bonus)
+    inline void update_history(PieceType prev, Square prev_sq, PieceType curr, Square curr_sq, i16 bonus)
     {
-        int16_t clamped_bonus = std::clamp<int16_t>(bonus, -MAX_HISTORY, MAX_HISTORY);
+        i16 clamped_bonus = std::clamp<i16>(bonus, -MAX_HISTORY, MAX_HISTORY);
 
         board[prev * NSQUARES + prev_sq][curr * NSQUARES + curr_sq]
             += clamped_bonus - board[prev * NSQUARES + prev_sq][curr * NSQUARES + curr_sq] * std::abs(clamped_bonus) / MAX_HISTORY;

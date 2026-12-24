@@ -83,9 +83,9 @@ namespace Search {
         m_stop = false;
         m_cfg = cfg;
 
-        uint64_t total_nodes = 0;
-        uint64_t total_qnodes = 0;
-        uint64_t start_time = time_ms();
+        u64 total_nodes = 0;
+        u64 total_qnodes = 0;
+        u64 start_time = time_ms();
 
         for (const std::string& fen : BenchFENs) {
             Position::set(fen, m_root);
@@ -95,10 +95,10 @@ namespace Search {
             total_qnodes += m_info.qnodes;
         }
 
-        uint64_t end_time = time_ms();
-        uint64_t elapsed = end_time - start_time;
+        u64 end_time = time_ms();
+        u64 elapsed = end_time - start_time;
 
-        uint64_t nps = (total_nodes * 1000) / (elapsed != 0 ? elapsed : 1);
+        u64 nps = (total_nodes * 1000) / (elapsed != 0 ? elapsed : 1);
 
         std::cout << "\n===========================\n";
         std::cout << "Total time (ms) : " << elapsed << "\n";
@@ -124,8 +124,13 @@ namespace Search {
         if (m_stop.load(std::memory_order_relaxed))
             return true;
 
-        
-        if ((m_cfg.timeset && (m_info.nodes % time_check_nodes == 0) && (time_ms() >= m_cfg.search_end_time)) || (m_cfg.nodeset && (m_info.nodes >= m_cfg.nodeslimit))) {
+        const bool out_of_nodes = m_cfg.nodeset && m_info.nodes >= m_cfg.nodeslimit;
+        const bool out_of_time  = m_cfg.timeset
+            && m_info.completed_depth > 0
+            && m_info.nodes % time_check_nodes == 0
+            && time_ms() >= m_cfg.search_end_time;
+
+        if (out_of_nodes || out_of_time) {
             m_stop.store(true, std::memory_order_relaxed);
             return true;
         }
@@ -135,7 +140,7 @@ namespace Search {
 
     bool Worker::is_repetition(const Position& pos, const SearchStack* ss)
     {
-        uint64_t hash = pos.get_hash();
+        u64 hash = pos.get_hash();
         int dist = std::min((int)pos.halfmove, ss->plies_from_null);
         int root_limit = std::max(0, pos.ply() - dist);
 
@@ -160,7 +165,7 @@ namespace Search {
         if (exit_search()) 
             return 0;
         
-        uint64_t hash = pos.get_hash();
+        u64 hash = pos.get_hash();
 
         if (is_repetition(pos, ss))
             return 0;
@@ -175,8 +180,8 @@ namespace Search {
         int tt_eval        = tt_hit ? tte->eval : NO_SCORE;
         int tt_score       = tt_hit ? tte->score : NO_SCORE;
         Move tt_move       = tt_hit ? tte->move : Move::none();
-        uint8_t tt_bound   = tt_hit ? tte->flags : FLAG_EMPTY;
-        int8_t tt_depth    = tt_hit ? tte->depth : 0;
+        u8 tt_bound        = tt_hit ? tte->flags : FLAG_EMPTY;
+        i8 tt_depth        = tt_hit ? tte->depth : 0;
 
         if (tt_hit && tt_score >= MATE_SCORE - MAX_PLY) 
             tt_score -= ss->ply; 
@@ -298,7 +303,7 @@ namespace Search {
         int ply = ss->ply;
         int score = 0;
         int best_score = -INFTY;
-        uint64_t hash = pos.get_hash();
+        u64 hash = pos.get_hash();
         Move m = Move::none();
 
         ss->in_check = pos.in_check<C>();
@@ -329,8 +334,8 @@ namespace Search {
         int tt_eval        = tt_hit ? tte->eval : NO_SCORE;
         int tt_score       = tt_hit ? tte->score : NO_SCORE;
         Move tt_move       = tt_hit ? tte->move : Move::none();
-        uint8_t tt_bound   = tt_hit ? tte->flags : FLAG_EMPTY;
-        int8_t tt_depth    = tt_hit ? tte->depth : 0;
+        u8 tt_bound        = tt_hit ? tte->flags : FLAG_EMPTY;
+        i8 tt_depth        = tt_hit ? tte->depth : 0;
 
         if (tt_hit && tt_score >= MATE_SCORE - MAX_PLY) 
             tt_score -= ss->ply; 
@@ -418,7 +423,7 @@ namespace Search {
             || (ss->ply >= 4 && (ss - 2)->static_eval == NO_SCORE && (ss - 4)->static_eval != NO_SCORE && ss->static_eval > (ss - 4)->static_eval)
         );
 
-        Transposition node(FLAG_ALPHA, hash, (int8_t)depth, NO_SCORE, ss->static_eval, tt_move, m_info.generation);
+        Transposition node(FLAG_ALPHA, hash, (i8)depth, NO_SCORE, ss->static_eval, tt_move, m_info.generation);
 
         Move quiets_searched[MAX_MOVES];
         Move captures_searched[MAX_MOVES];
@@ -538,7 +543,7 @@ namespace Search {
 
                     // Fail High Node, i.e. we have found a move that is better than what our opponent is guaranteed to take
                     if (best_score >= Bbeta) {
-                        const int16_t bonus = std::min<int16_t>(MAX_HISTORY, 300 * depth - 250);
+                        const i16 bonus = std::min<i16>(MAX_HISTORY, 300 * depth - 250);
                         Square from        = m.from();
                         Square to          = m.to();
                         Piece hunter       = pos.at(from);
@@ -602,6 +607,7 @@ namespace Search {
         int max_depth = m_cfg.max_depth <= MAX_DEPTH ? m_cfg.max_depth : MAX_DEPTH;
         int current_depth = 1;
         int last_score = NO_SCORE;
+        int stable_iterations = 0;
         Color to_play = m_root.turn();
         Move best_move = Move::none();
 
@@ -651,12 +657,12 @@ namespace Search {
                 aw_margin *= 2;
 
                 if (score <= alpha) {
-                    alpha = std::max<int64_t>(-INFTY, alpha - aw_margin);
+                    alpha = std::max<i64>(-INFTY, alpha - aw_margin);
                     if (m_info.aw_iterations >= 3)
                         alpha = -INFTY;
                 }
                 else if (score >= beta) {
-                    beta = std::min<int64_t>(INFTY, beta + aw_margin);
+                    beta = std::min<i64>(INFTY, beta + aw_margin);
                     if (m_info.aw_iterations >= 3)
                         beta = INFTY;
                 }
@@ -665,18 +671,21 @@ namespace Search {
                 }
             }
 
-            if (m_ss->bestmove != Move::none())
+            if (m_ss->bestmove != Move::none()) {
+                stable_iterations = m_ss->bestmove == best_move ? stable_iterations + 1 : 0;
                 best_move = m_ss->bestmove;
+            }
 
             if (exit_search()) 
                 break;
 
             last_score = score;
+            m_info.completed_depth = current_depth;
 
             auto end_current_search = time_ms();
 
-            uint64_t elapsed = end_current_search - start_time;
-            uint64_t nps = elapsed > 0 ? (m_info.nodes* 1000ULL) / elapsed : 0;   
+            u64 elapsed = end_current_search - start_time;
+            u64 nps = elapsed > 0 ? (m_info.nodes* 1000ULL) / elapsed : 0;   
 
             int pv_len = extract_pv(m_root, m_tt, m_pv);
 
@@ -703,6 +712,15 @@ namespace Search {
                     std::cout << m_pv[j] << " ";
                 }
                 std::cout << std::endl;
+            }
+
+            if (m_cfg.timeset && !m_cfg.movetimeset) {
+                const float scale =
+                    stable_iterations >= tm_very_stable_iterations ? tm_very_stable_scale :
+                    stable_iterations >= tm_stable_iterations      ? tm_stable_scale : tm_unstable_scale;
+
+                if (time_ms() - m_cfg.search_start_time >= m_cfg.search_soft_time * scale)
+                    break;
             }
         }
 
@@ -746,11 +764,11 @@ namespace Search {
     {
         Position pos = root;
         Color C = root.turn();
-        uint64_t visited[MAX_PLY] = {0};
+        u64 visited[MAX_PLY] = {0};
         size_t cnt = 0;
 
         for (; cnt < MAX_PLY; ++cnt) {
-            uint64_t hash = pos.get_hash();
+            u64 hash = pos.get_hash();
 
             for (size_t i = 0; i < cnt; ++i) if (visited[i] == hash) return cnt;
             visited[cnt] = hash;

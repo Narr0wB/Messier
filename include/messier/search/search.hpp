@@ -17,10 +17,11 @@
 
 namespace Search {
     struct SearchConfig {
-        uint64_t search_start_time;
-        uint64_t search_end_time;
-        uint64_t nodeslimit;
-        uint32_t movestogo;
+        u64 search_start_time;
+        u64 search_soft_time;
+        u64 search_end_time;
+        u64 nodeslimit;
+        u32 movestogo;
         Move searchmove;
         int max_depth;
         int quiescence_depth;
@@ -31,12 +32,13 @@ namespace Search {
     };
 
     struct SearchInfo {
-        uint64_t nodes;
-        uint64_t qnodes;
-        uint64_t reduced_nodes;
-        uint64_t aw_iterations;
-        uint64_t tt_hits;
-        uint64_t generation;
+        u64 nodes;
+        u64 qnodes;
+        u64 reduced_nodes;
+        u64 aw_iterations;
+        u64 tt_hits;
+        u64 generation;
+        int completed_depth;
     };
 
     struct SearchStack {
@@ -76,7 +78,7 @@ namespace Search {
 
             Position m_root;
 
-            uint32_t m_generation;
+            u32 m_generation;
             SearchConfig m_cfg;
             SearchContext m_ctx;
             SearchInfo m_info;

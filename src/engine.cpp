@@ -7,6 +7,7 @@
 #include <messier/log.hpp>
 #include <messier/misc.hpp>
 #include <messier/search/evaluate.hpp>
+#include <messier/search/parameters.hpp>
 
 namespace Engine {
 	Engine::Engine(int argc, char** argv, bool debug) : 
@@ -41,8 +42,16 @@ namespace Engine {
 		if (time < 0) time = 5000;
 
 		// Consider the overhead lost during uci communication and subtract it to the avilable time
-		const int overhead = std::min(50, time / 2);
+		const int overhead = std::min(tm_overhead_ms, time / 2);
 		time -= overhead;
+
+		auto set_limits = [&](float base, float max_usage) {
+			const float hard = std::min(tm_hard_multiplier * base, max_usage * time);
+			const float soft = std::min(base, hard);
+
+			config.search_soft_time = (u64) soft;
+			config.search_end_time  = config.search_start_time + (u64) hard;
+		};
 
 		// If given how long should a move take then we use that for our search
 		if (config.movetimeset) {
@@ -51,23 +60,14 @@ namespace Engine {
 
 		// If we are given how much time a player has left and how many more moves should the player make
 		else if (config.timeset && config.movestogo != 0) {
-			const float time_per_move = (int)(time / config.movestogo);
-
-			// Never use more than 80% of the available time for a move
-			const float max_time_bound = 0.8f * time;
-			const float max_time = std::min(0.8f * time_per_move, max_time_bound);
-
-			config.search_end_time = config.search_start_time + (uint64_t) max_time;
+			const float base = tm_movestogo_fraction * time / config.movestogo;
+			set_limits(base, config.movestogo == 1 ? tm_max_last_move_usage : tm_max_movestogo_usage);
 		}
 		
 		// If we are given only how much time is left then we define an arbitrary move time
 		else if (config.timeset) {
-			const float time_per_move = 0.03 * time + inc * 0.75;
-			// Never use more than 80% of the available time for a move
-			const float max_time_bound = 0.8f * time;
-			const float max_time = std::min(time_per_move, max_time_bound);
-
-			config.search_end_time = config.search_start_time + (uint64_t) max_time;
+			const float base = tm_clock_fraction * time + tm_increment_fraction * inc;
+			set_limits(base, tm_max_clock_usage);
 		}
 	}
 

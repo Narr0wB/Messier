@@ -31,15 +31,15 @@ copies or substantial portions of the Software.
 //A psuedorandom number generator
 //Source: Stockfish
 class PRNG {
-	uint64_t s;
+	u64 s;
 
-	uint64_t rand64() {
+	u64 rand64() {
 		s ^= s >> 12, s ^= s << 25, s ^= s >> 27;
 		return s * 2685821657736338717LL;
 	}
 
 public:
-	PRNG(uint64_t seed) : s(seed) {}
+	PRNG(u64 seed) : s(seed) {}
 
 	//Generate psuedorandom number
 	template<typename T> T rand() { return T(rand64()); }
@@ -52,14 +52,14 @@ public:
 };
 
 namespace zobrist {
-	extern uint64_t side_to_move[NCOLORS];
-	extern uint64_t zobrist_table[NPIECES][NSQUARES];
-	extern uint64_t castling_rights[16];
-	extern uint64_t enps_file[8];
+	extern u64 side_to_move[NCOLORS];
+	extern u64 zobrist_table[NPIECES][NSQUARES];
+	extern u64 castling_rights[16];
+	extern u64 enps_file[8];
 	extern void initialise_zobrist_keys();
 }
 
-constexpr uint8_t CASTLING_MASKS[64] = {
+constexpr u8 CASTLING_MASKS[64] = {
     11, 15, 15, 15,  3, 15, 15,  7, // Rank 1: a1(13), e1(12), h1(14)
     15, 15, 15, 15, 15, 15, 15, 15, // Rank 2
     15, 15, 15, 15, 15, 15, 15, 15, // Rank 3
@@ -84,10 +84,10 @@ struct UndoInfo {
 	Square epsq;
 
     // The hash of the current position being saved
-    uint64_t hash;
+    u64 hash;
 
-	uint8_t castling;
-	uint32_t halfmove;
+	u8 castling;
+	u32 halfmove;
 
 	constexpr UndoInfo() : entry(0), captured(NO_PIECE), epsq(NO_SQUARE), hash(0), castling(0), halfmove(0) {}
 	
@@ -112,7 +112,7 @@ private:
 	
 	//The zobrist hash of the position, which can be incrementally updated and rolled back after each
 	//make/unmake
-	uint64_t hash;
+	u64 hash;
 
 	int white_material;
 	int black_material;
@@ -129,9 +129,9 @@ public:
 	//generate_moves() is called
 	// Bitboard pinned;
 	
-	uint32_t halfmove;
+	u32 halfmove;
 
-	uint32_t fullmove;
+	u32 fullmove;
 	
 	Position() : piece_bb{ 0 }, side_to_play(WHITE), game_ply(0), board{}, 
 		hash(0), white_material(0), black_material(0), halfmove(0), fullmove(0) {
@@ -179,7 +179,7 @@ public:
 	inline Piece at(Square sq) const { return board[sq]; }
 	inline Color turn() const { return side_to_play; }
 	inline int ply() const { return game_ply; }
-	inline uint64_t get_hash() const { return hash; }
+	inline u64 get_hash() const { return hash; }
 
 	template<Color C> inline Bitboard diagonal_sliders() const;
 	template<Color C> inline Bitboard orthogonal_sliders() const;
@@ -195,7 +195,7 @@ public:
 
 	inline int npm() const;
 	inline int npm(Color C) const;
-	inline uint8_t castling() const { return history[game_ply].castling; }
+	inline u8 castling() const { return history[game_ply].castling; }
 	inline int material(Color C) const { return C == WHITE ? white_material : black_material; }
 
 	template<Color C> bool checkmate() const;

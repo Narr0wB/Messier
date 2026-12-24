@@ -24,7 +24,7 @@ class MoveList {
 };
 
 // template <GenType type, Color Us>
-// Move MoveList<type, Us>::find(uint16_t to_from, uint8_t promotion)
+// Move MoveList<type, Us>::find(u16 to_from, u8 promotion)
 // {
 // 	for (int i = 0; i < size(); ++i) {
 // 		if (promotion) {
