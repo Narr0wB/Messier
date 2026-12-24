@@ -523,7 +523,6 @@ namespace Search {
             if (score > best_score) {
                 best_score = score;
                 node.score = score;
-                ss->bestmove = m;
 
                 if (score >= MATE_SCORE - MAX_PLY)
                     node.score = score + ss->ply;
@@ -533,6 +532,7 @@ namespace Search {
                 // We have found a move that is better than the current alpha
                 if (best_score > Aalpha) {
                     Aalpha = best_score;
+                    ss->bestmove = m;
                     node.move  = m;
                     node.flags = FLAG_EXACT;
 
@@ -665,6 +665,9 @@ namespace Search {
                 }
             }
 
+            if (m_ss->bestmove != Move::none())
+                best_move = m_ss->bestmove;
+
             if (exit_search()) 
                 break;
 
@@ -681,10 +684,12 @@ namespace Search {
                 std::cout 
                     << "info depth " << current_depth 
                     << " score ";
+
                 if (std::abs(score) >= MATE_SCORE - MAX_PLY)
                     std::cout << "mate " << (score > 0 ? (MATE_SCORE - score + 1) / 2 : -(MATE_SCORE + score) / 2);
                 else
                     std::cout << "cp " << score;
+
                 std::cout << " nodes " << m_info.nodes
                     << " qnodes " << m_info.qnodes 
                     << " nps " << nps 
@@ -699,8 +704,6 @@ namespace Search {
                 }
                 std::cout << std::endl;
             }
-
-            best_move = m_ss->bestmove;
         }
 
         if (m_cfg.infinite)
@@ -710,9 +713,6 @@ namespace Search {
 
         if (!silent) {
             LOG_INFO("searchtime {}ms", (end_time - start_time));
-
-            if (best_move == Move::none())
-                best_move = m_ss->bestmove;
 
             if (best_move == Move::none()) {
                 auto pick_first = [&](auto& list) {
