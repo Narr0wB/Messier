@@ -111,8 +111,8 @@ namespace Search {
         lmr_reductions[0][0] = 0;
 
         for (int depth = 1; depth <= MAX_DEPTH; ++depth) {
-            lmp_margin[0][depth] = 1.5 + 0.5 * std::pow(depth, 2.0);
-            lmp_margin[1][depth] = 2.0 + 0.5 * std::pow(depth, 2.0);
+            lmp_margin[0][depth] = (3 + depth * depth) / 2;
+            lmp_margin[1][depth] = 3 + depth * depth;
 
             for (int move_count = 1; move_count < 64; ++move_count)
                 lmr_reductions[depth][move_count] = static_cast<int>(0.7844 + std::log(depth) * std::log(move_count) / 2.4696);
@@ -456,7 +456,8 @@ namespace Search {
             const bool lmp_prunable = !PVnode
                 && !ss->in_check
                 && is_quiet
-                && depth <= 3 
+                && best_score > -MATE_SCORE + MAX_PLY
+                && depth <= lmp_depth
                 && move_count > lmp_margin[improving][depth];
 
             if (lmp_prunable && !gives_check)

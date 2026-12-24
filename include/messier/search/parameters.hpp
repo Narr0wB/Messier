@@ -57,6 +57,9 @@ constexpr int delta_margin = 100;
 constexpr int lmr_depth     = 4;
 constexpr int lmr_movecount = 1;
 
+/* Late move pruning */
+constexpr int lmp_depth = 8;
+
 /* Movepicker */
 constexpr int good_quiet_threshold   = -1;
 constexpr int good_capture_threshold = 0;
