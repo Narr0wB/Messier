@@ -354,12 +354,16 @@ namespace Search {
                 return tt_score;
         }
 
-        if (ss->in_check) {
-            ss->static_eval = NO_SCORE;
-        }
-        else {
-            ss->static_eval = (tt_eval != NO_SCORE) ? tt_eval : corrected_eval<C>(pos); 
+        ss->static_eval = ss->in_check ?
+            NO_SCORE :
+            (tt_eval != NO_SCORE) ? tt_eval : corrected_eval<C>(pos);
 
+        const bool improving = !ss->in_check && (
+            (ss->ply >= 2 && (ss - 2)->static_eval != NO_SCORE && ss->static_eval > (ss - 2)->static_eval)
+            || (ss->ply >= 4 && (ss - 2)->static_eval == NO_SCORE && (ss - 4)->static_eval != NO_SCORE && ss->static_eval > (ss - 4)->static_eval)
+        );
+
+        if (!ss->in_check) {
             /* Razoring */
             int margin = razoring_base * depth;
             if (!PVnode
@@ -417,11 +421,6 @@ namespace Search {
             && !ss->in_check
             && depth <= fp_depth 
             && ss->static_eval + margin <= Aalpha;
-
-        const bool improving = !ss->in_check && (
-            (ss->ply >= 2 && (ss - 2)->static_eval != NO_SCORE && ss->static_eval > (ss - 2)->static_eval)
-            || (ss->ply >= 4 && (ss - 2)->static_eval == NO_SCORE && (ss - 4)->static_eval != NO_SCORE && ss->static_eval > (ss - 4)->static_eval)
-        );
 
         Transposition node(FLAG_ALPHA, hash, (i8)depth, NO_SCORE, ss->static_eval, tt_move, m_info.generation);
 
