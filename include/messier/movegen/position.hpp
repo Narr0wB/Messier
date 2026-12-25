@@ -1302,12 +1302,17 @@ bool Position::is_legal(const Move& m)
 template <Color Us>
 bool Position::gives_check(const Move& m) const
 {
-    const Color Them = ~Us;
+    const Color  Them = ~Us;
+    const Square from = m.from();
+    const Square to   = m.to();
+
+	// const Bitboard occ = (all_pieces() | bitboard_at(to)) ^ bitboard_at(from);
+	// const Bitboard attackers = attackers_bb(bsf(piece_bb[make_piece(Them, KING)]), occ, piece_bb);
+	// auto attacks = attacks()
+
     Bitboard bb_copy[NPIECES];
     std::memcpy(bb_copy, piece_bb, NPIECES * sizeof(Bitboard));
 
-    const Square from = m.from();
-    const Square to   = m.to();
 
     auto mv_pc_quiet = [&](Square from, Square to) { bb_copy[board[from]] ^= (SQUARE_BB[from] | SQUARE_BB[to]); };
     auto rm_piece    = [&](Square sq) { bb_copy[board[sq]] &= ~(SQUARE_BB[sq]); };

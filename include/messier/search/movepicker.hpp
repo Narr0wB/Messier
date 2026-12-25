@@ -49,8 +49,8 @@ struct ExtMove : public Move {
     public:
         int score;
 
+        ExtMove() = default;
         ExtMove(const Move& m) : score(0), Move(m) {}
-        ExtMove() : score(0), Move(0) {}
 
         inline bool operator>(const ExtMove& b) const { return score > b.score; }
         inline bool operator<(const ExtMove& b) const { return score < b.score; }

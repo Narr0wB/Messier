@@ -192,8 +192,7 @@ private:
 	u16 move;
 
 public:
-	//Defaults to a null move (a1a1)
-	inline constexpr Move() : move(0) {}
+	inline constexpr Move() = default;
 	
 	inline Move(u16 m) : move(m) {}
 
