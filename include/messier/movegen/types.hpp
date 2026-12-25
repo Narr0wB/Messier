@@ -195,13 +195,8 @@ public:
 	inline constexpr Move() = default;
 	
 	inline Move(u16 m) : move(m) {}
-
 	inline Move(Square from, Square to) : move((from << 6) | to) {}
-
 	inline Move(Square from, Square to, MoveFlags flags) : move((flags << 12) | (from << 6) | to) {}
-
-	Move(const Move& m) : move(m.move) {};
-	Move(Move& m) : move(m.move) {}
 
 	inline Square to()			    const { return Square(move & 0x3f); }
 	inline Square from() 			const { return Square((move >> 6) & 0x3f); }
@@ -238,11 +233,6 @@ public:
 	inline static Move none() { return Move(0); };
 };
 
-#define NO_MOVE Move(0)
-
-// inline bool isCapture(Move m) { return (m.flags() & MoveFlags::CAPTURE); };
-// inline bool isPromotion(Move m) { return (m.flags() & MoveFlags::PROMOTIONS); };
-// inline bool isQuiet(Move m) { return (!isCapture(m) && !isPromotion(m)); };
 
 //Adds, to the move pointer all moves of the form (from, s), where s is a square in the bitboard to
 template<MoveFlags F = QUIET>
