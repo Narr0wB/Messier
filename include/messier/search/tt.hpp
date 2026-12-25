@@ -19,7 +19,7 @@
 
 #define GENERATION_MASK 0b111111
 #define HASH_MASK       0xFFFFFFFF
-#define CLUSTER_SIZE    4
+#define CLUSTER_SIZE    5
 
 struct Transposition {
     u32 hash;
@@ -36,7 +36,7 @@ struct Transposition {
     flags(f), hash(h & HASH_MASK), depth(d), score(sc), move(m), eval(e), generation(gen) {};
 };
 
-using Cluster = std::array<Transposition, CLUSTER_SIZE>;
+struct alignas(64) Cluster : std::array<Transposition, CLUSTER_SIZE> {};
 
 // #define NO_HASH_ENTRY { FLAG_EMPTY, 0, 0, NO_SCORE, NO_SCORE, Move::none(), 0 }
 #define DEFAULT_CAPACITY (1ULL << 20)
@@ -70,6 +70,8 @@ class TTable {
 
         inline void push(u64 hash, const Transposition& t);
         inline std::tuple<bool, const Transposition*> probe(u64 hash) const;
+
+        inline void prefetch(u64 hash) const { __builtin_prefetch((const void*)&m_map[mul_hi64(hash, m_map.size())], 0, 3); };
 };
 
 inline void TTable::push(u64 hash, const Transposition& t)

@@ -118,6 +118,8 @@ namespace Search {
             void bench(const SearchConfig& cfg);
             void clear();
             void stop();
+
+            void prefetch_speculative(const Position& pos, Move m);
     };
 
     /* Utility functions */

@@ -158,6 +158,23 @@ namespace Search {
         return false;
     }
 
+    void Worker::prefetch_speculative(const Position& pos, Move m)
+    {
+        const Square from = m.from();
+        const Square to   = m.to();
+        const Piece  pf   = pos.at(from);
+        const Piece  pt   = pos.at(to);
+        const u64    hash = pos.get_hash();
+        
+        const u64 new_hash = hash
+            ^ zobrist::zobrist_table[pf][m.from()] 
+            ^ zobrist::zobrist_table[pf][m.to()] 
+            ^ zobrist::zobrist_table[pt][m.to()] 
+            ^ zobrist::side_to_move[BLACK];
+        
+        m_tt.prefetch(new_hash);
+    }
+
 
     template <Color C, bool PVnode>
     int Worker::quiescence(Position& pos, SearchStack* ss, int Aalpha, int Bbeta) 
@@ -231,6 +248,8 @@ namespace Search {
 
         MovePicker<C> picker(pos, m_ctx, ss, ss->ply, -1, ss->in_check, tt_move);
         while ((m = picker.next()) != Move::none()) {
+            prefetch_speculative(pos, m);
+
             move_count++;
 
             if (!ss->in_check && !m.is_promotion()) {
@@ -392,6 +411,8 @@ namespace Search {
                 && !ss->null_move 
                 && (!tt_hit || tt_bound == FLAG_BETA || tt_score >= Bbeta))
             {
+                m_tt.prefetch(hash ^ zobrist::side_to_move[BLACK]);
+
                 int NMPReduction = 5 + depth / 5 + std::min(2, (ss->static_eval - Bbeta) / 191);
 
                 (ss + 1)->null_move = true;
@@ -434,6 +455,9 @@ namespace Search {
 
         MovePicker<C> picker(pos, m_ctx, ss, ply, depth, ss->in_check, tt_move);
         while ((m = picker.next()) != Move::none()) {
+            /* Warm the cluster that contains the position after this move in cache */
+            prefetch_speculative(pos, m);
+
             /* Explore a single branch of the main tree */
             if (m_cfg.searchmove != Move::none() 
                 && ss->ply == 0 

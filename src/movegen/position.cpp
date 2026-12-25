@@ -13,19 +13,18 @@ u64 zobrist::enps_file[8];
 //Initializes the zobrist table with random 64-bit numbers
 void zobrist::initialise_zobrist_keys() {
 	PRNG rng(70026072);
-	for (int i = 0; i < NPIECES; i++) {
-		for (int j = 0; j < NSQUARES; j++) {
+	for (int i = 0; i < NPIECES - 1; i++)
+		for (int j = 0; j < NSQUARES; j++)
 			zobrist::zobrist_table[i][j] = rng.rand<u64>();
-		}
-	}
-		
-	for (int i = 0; i < 16; ++i) {
-		zobrist::castling_rights[i] = rng.rand<u64>();
-	}
 
-	for (int i = 0; i < 8; ++i) {
+	for (int j = 0; j < NSQUARES; j++)
+		zobrist::zobrist_table[NO_PIECE][j] = 0;
+		
+	for (int i = 0; i < 16; ++i)
+		zobrist::castling_rights[i] = rng.rand<u64>();
+
+	for (int i = 0; i < 8; ++i)
 		zobrist::enps_file[i] = rng.rand<u64>();
-	}
 
 	zobrist::side_to_move[0] = 0;
 	zobrist::side_to_move[1] = rng.rand<u64>();
